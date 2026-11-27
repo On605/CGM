@@ -16,7 +16,7 @@ import time
 import urllib.parse
 import urllib.request
 
-STEP = 2                        # 격자 간격(도). Earth.js가 elevation.js의 ELEV_STEP을 읽어 맞춤
+STEP = 2                        # 격자 간격(도). Earth.js의 step 값과 같아야 함
 API = "https://api.opentopodata.org/v1/etopo1"
 BATCH = 100                     # 요청당 최대 좌표 수
 OUTPUT = "elevation.js"
