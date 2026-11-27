@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html;charset=utf-8">
+<title>Earth 3D Model - Bump vs Displacement</title>
+
+<script id="vertex-shader" type="x-shader/x-vertex">
+attribute vec4 vPosition;
+attribute vec4 vNormal;
+attribute vec3 vColor;
+
+varying vec3 N, L, E;
+varying vec3 fColorIn;
+
+uniform mat4 modelViewMatrix;
+uniform mat4 projectionMatrix;
+uniform vec4 lightPosition;
+uniform mat3 normalMatrix;
+
+void main()
+{
+    vec3 pos = (modelViewMatrix * vPosition).xyz;
+
+    if (lightPosition.w == 0.0) {
+        L = normalize(lightPosition.xyz);
+    } else {
+        L = normalize(lightPosition.xyz - pos);
+    }
+
+    E = -normalize(pos);
+    N = normalize(normalMatrix * vNormal.xyz);
+    fColorIn = vColor;
+
+    gl_Position = projectionMatrix * modelViewMatrix * vPosition;
+}
+</script>
+
+<script id="fragment-shader" type="x-shader/x-fragment">
+precision mediump float;
+
+uniform vec4 ambientProduct;
+uniform vec4 diffuseProduct;
+uniform vec4 specularProduct;
+uniform float shininess;
+
+varying vec3 N, L, E;
+varying vec3 fColorIn;
+
+void main()
+{
+    vec4 fColor;
+
+    vec3 nN = normalize(N);
+    vec3 nL = normalize(L);
+    vec3 nE = normalize(E);
+    vec3 H = normalize(nL + nE);
+
+    vec4 baseColor = vec4(fColorIn, 1.0);
+    vec4 ambient = ambientProduct * baseColor;
+
+    float Kd = max(dot(nL, nN), 0.0);
+    vec4 diffuse = Kd * diffuseProduct * baseColor;
+
+    float Ks = pow(max(dot(nN, H), 0.0), shininess);
+    vec4 specular = Ks * specularProduct;
+    if (dot(nL, nN) < 0.0) {
+        specular = vec4(0.0, 0.0, 0.0, 1.0);
+    }
+
+    fColor = ambient + diffuse + specular;
+    fColor.a = 1.0;
+
+    gl_FragColor = fColor;
+}
+</script>
+
+<script type="text/javascript" src="../Common/webgl-utils.js"></script>
+<script type="text/javascript" src="../Common/initShaders.js"></script>
+<script type="text/javascript" src="../Common/MV.js"></script>
+<script type="text/javascript" src="elevation.js"></script>
+<script type="text/javascript" src="Earth.js"></script>
+</head>
+
+<body>
+<canvas id="gl-canvas" width="800" height="450">
+Oops ... your browser doesn't support the HTML5 canvas element
+</canvas>
+
+<p>Left: Bump Mapping (Flat Sphere + Elevation Normal) &nbsp;/&nbsp; Right: Vertex Displacement</p>
+
+Spin Speed <input id="speedSlider" type="range" min="-100" max="100" value="20">
+<button id="toggleSpin">Stop / Start</button>
+<p></p>
+Light Angle <input id="lightSlider" type="range" min="0" max="360" value="60">
+<p></p>
+Camera Theta <input id="thetaSlider" type="range" min="-80" max="80" value="20">
+Camera Phi <input id="phiSlider" type="range" min="-180" max="180" value="0">
+</body>
+</html>
